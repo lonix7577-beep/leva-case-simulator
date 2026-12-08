@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Leva Case Simulator 2k27 beta 0.1</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: radial-gradient(1200px 600px at 50% -100px, #1b2a3d 0%, #0e1116 55%, #0a0c10 100%);
+    color:#e8e8e8; min-height:100vh; padding-bottom:60px;
+  }
+  header { text-align:center; padding:26px 10px 10px; }
+  header h1 { font-size:34px; letter-spacing:4px; color:#fff; text-transform:uppercase; }
+  header h1 span { color:#f5a623; }
+  header p { color:#8a94a6; margin-top:6px; font-size:14px; }
+
+  .tabs { display:flex; gap:10px; justify-content:center; margin:14px 0 4px; flex-wrap:wrap; }
+  .tab {
+    background:#161b22; color:#8a94a6; border:1px solid #2a3240; border-radius:8px;
+    padding:10px 22px; font-size:15px; font-weight:700; cursor:pointer; letter-spacing:1px; transition:.2s;
+  }
+  .tab:hover { color:#e8e8e8; }
+  .tab.active { background:#f5a623; color:#14171c; border-color:#f5a623; }
+
+  .cases { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; padding:18px; max-width:1100px; margin:0 auto; }
+  .case-card {
+    width:150px; cursor:pointer; background:#161b22; border:2px solid #2a3240;
+    border-radius:10px; padding:10px; text-align:center; transition:.2s;
+  }
+  .case-card:hover { border-color:#f5a623; transform:translateY(-3px); }
+  .case-card.active { border-color:#f5a623; box-shadow:0 0 18px rgba(245,166,35,.35); }
+  .case-card img { width:100%; height:90px; object-fit:contain; }
+  .case-card .cname { font-size:13px; margin-top:8px; color:#d7dce4; min-height:32px; }
+  .loader { color:#8a94a6; padding:30px; }
+  .error { color:#ff6b6b; padding:20px; text-align:center; }
+  .error button { margin-top:10px; background:#f5a623; border:none; color:#111; padding:8px 18px; border-radius:6px; cursor:pointer; font-weight:700; }
+
+  .open-area { text-align:center; padding:8px 0 4px; }
+  .btn-gold {
+    background:linear-gradient(180deg,#f7b733,#f5a623); color:#14171c; border:none;
+    font-size:18px; font-weight:800; letter-spacing:2px; padding:14px 44px;
+    border-radius:8px; cursor:pointer; text-transform:uppercase; transition:.2s;
+  }
+  .btn-gold:hover:not(:disabled) { filter:brightness(1.1); transform:scale(1.03); }
+  .btn-gold:disabled { opacity:.45; cursor:not-allowed; }
+
+  .roulette-wrap {
+    position:relative; max-width:1000px; margin:22px auto 10px; height:176px;
+    background:#12161d; border:1px solid #2a3240; border-radius:12px; overflow:hidden;
+  }
+  .roulette-wrap::before, .roulette-wrap::after {
+    content:''; position:absolute; top:0; bottom:0; width:90px; z-index:2; pointer-events:none;
+  }
+  .roulette-wrap::before { left:0; background:linear-gradient(90deg,#12161d,transparent); }
+  .roulette-wrap::after { right:0; background:linear-gradient(-90deg,#12161d,transparent); }
+  .marker {
+    position:absolute; left:50%; top:0; bottom:0; width:3px; margin-left:-1.5px;
+    background:#f5a623; z-index:3; box-shadow:0 0 10px rgba(245,166,35,.8);
+  }
+  .strip { display:flex; gap:8px; padding:10px 6px; will-change:transform; align-items:center; }
+  .rcard {
+    flex:0 0 150px; width:150px; height:150px; background:linear-gradient(180deg,#1c2230,#141922);
+    border:1px solid #2a3240; border-radius:8px; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; padding:8px; border-bottom:4px solid var(--rc,#3d4657);
+  }
+  .rcard img { width:100%; height:86px; object-fit:contain; }
+  .rcard .rn { font-size:10.5px; color:#c8cfd9; text-align:center; line-height:1.25; margin-top:6px; }
+
+  .result {
+    max-width:430px; margin:18px auto; background:#161b22; border:1px solid #2a3240;
+    border-radius:12px; padding:18px; text-align:center; opacity:0; transform:scale(.85);
+    transition:.35s; border-bottom:4px solid var(--rc,#3d4657);
+  }
+  .result.show { opacity:1; transform:scale(1); }
+  .result img { width:100%; max-width:300px; height:180px; object-fit:contain; }
+  .result .rname { font-size:19px; margin-top:8px; color:#fff; }
+  .result .rrar { margin-top:5px; font-size:14px; font-weight:700; color:var(--rc); }
+  .result .rw { margin-top:4px; font-size:12px; color:#8a94a6; }
+  .result .rst { display:inline-block; margin-top:6px; background:#cf6a32; color:#fff; font-size:12px; font-weight:700; padding:3px 10px; border-radius:4px; }
+
+  .up-box { max-width:1000px; margin:0 auto; padding:0 12px; }
+  .up-grid { display:flex; gap:16px; flex-wrap:wrap; }
+  .up-col { flex:1 1 320px; background:#161b22; border:1px solid #2a3240; border-radius:12px; padding:14px; min-height:120px; }
+  .up-col h3 { font-size:15px; color:#fff; margin-bottom:10px; letter-spacing:1px; text-transform:uppercase; }
+  .up-col h3 span { color:#8a94a6; font-weight:400; text-transform:none; letter-spacing:0; font-size:13px; }
+  .up-inv { display:flex; flex-wrap:wrap; gap:8px; max-height:280px; overflow-y:auto; }
+  .up-item {
+    width:96px; background:#12161d; border:1px solid #2a3240; border-bottom:3px solid var(--rc);
+    border-radius:8px; padding:5px; text-align:center; cursor:pointer; transition:.15s; position:relative;
+  }
+  .up-item img { width:100%; height:52px; object-fit:contain; }
+  .up-item .rn { font-size:9px; color:#c8cfd9; line-height:1.25; }
+  .up-item .pr { font-size:9px; color:#f5a623; font-weight:700; margin-top:2px; }
+  .up-item:hover { border-color:#f5a623; }
+  .up-item.sel { border-color:#35d07f; box-shadow:0 0 8px rgba(53,208,127,.5); background:#14251c; }
+  .up-item.sel::after { content:'✓'; position:absolute; top:2px; right:5px; color:#35d07f; font-weight:900; font-size:13px; }
+  .up-item.dim { opacity:.35; }
+  .up-sum { margin-top:10px; font-size:14px; color:#d7dce4; }
+  .up-sum b { color:#f5a623; }
+
+  #targetSel {
+    width:100%; background:#12161d; color:#e8e8e8; border:1px solid #2a3240; border-radius:8px;
+    padding:9px; font-size:13px; margin-bottom:10px;
+  }
+  .target-preview { text-align:center; min-height:130px; }
+  .target-preview img { max-width:170px; height:100px; object-fit:contain; }
+  .target-preview .rn { font-size:13px; color:#fff; margin-top:6px; }
+  .target-preview .pr { color:#f5a623; font-weight:700; font-size:14px; margin-top:4px; }
+
+  .wheel-zone { text-align:center; }
+  .wheel-box { position:relative; width:230px; height:230px; margin:0 auto; }
+  .wheel-box canvas { width:100%; height:100%; border-radius:50%; }
+  .needle {
+    position:absolute; left:50%; top:50%; width:4px; height:112px; margin-left:-2px;
+    transform-origin:50% 100%; transform:translateY(-100%) rotate(0deg);
+    background:linear-gradient(180deg,#f5a623,#c77c00); border-radius:2px;
+    box-shadow:0 0 8px rgba(245,166,35,.7); pointer-events:none;
+  }
+  .needle::after {
+    content:''; position:absolute; top:-8px; left:-5px;
+    border-left:7px solid transparent; border-right:7px solid transparent;
+    border-bottom:10px solid #f5a623;
+  }
+  .chance-line { font-size:26px; font-weight:800; margin:8px 0 12px; }
+  .chance-line b { color:#35d07f; }
+  .up-note { color:#8a94a6; font-size:12px; margin-top:8px; }
+  .up-result { max-width:520px; margin:16px auto 0; padding:14px; border-radius:10px; font-size:16px; font-weight:700; display:none; text-align:center; }
+  .up-result.win { display:block; background:rgba(53,208,127,.12); border:1px solid #35d07f; color:#35d07f; }
+  .up-result.lose { display:block; background:rgba(229,72,77,.12); border:1px solid #e5484d; color:#e5484d; }
+
+  .inv-head { max-width:1000px; margin:26px auto 10px; display:flex; align-items:center; justify-content:space-between; padding:0 10px; }
+  .inv-head h2 { font-size:20px; color:#fff; }
+  .inv-head h2 span { color:#8a94a6; font-size:14px; font-weight:400; margin-left:8px; }
+  #clearBtn { background:#2a3240; color:#c8cfd9; border:none; padding:8px 16px; border-radius:6px; cursor:pointer; font-size:13px; }
+  #clearBtn:hover { background:#3a4456; }
+
+  .inventory { max-width:1000px; margin:0 auto; display:flex; flex-wrap:wrap; gap:10px; padding:0 10px; }
+  .inv-item {
+    width:150px; background:#161b22; border:1px solid #2a3240; border-bottom:4px solid var(--rc);
+    border-radius:8px; padding:8px; text-align:center;
+  }
+  .inv-item img { width:100%; height:80px; object-fit:contain; }
+  .inv-item .rn { font-size:11px; color:#c8cfd9; margin-top:6px; line-height:1.3; }
+  .inv-item .rst { font-size:10px; color:#e08a4a; font-weight:700; }
+  .inv-item .wr { font-size:9.5px; color:#8a94a6; margin-top:2px; }
+  .inv-item .pr { font-size:11px; color:#f5a623; font-weight:700; margin-top:3px; }
+  .empty { color:#8a94a6; padding:16px; }
+
+  /* ===== КРАФТ ===== */
+  .craft-status { font-size:15px; margin:10px 0 4px; color:#d7dce4; }
+  .craft-status b { color:#35d07f; }
+  .craft-btn-zone { text-align:center; padding:14px 0 4px; }
+  .craft-hint { color:#8a94a6; font-size:12px; margin-top:8px; }
+
+  /* ===== ИГРА ===== */
+  .game-top { max-width:1000px; margin:0 auto; padding:0 12px; display:flex; gap:14px; flex-wrap:wrap; align-items:flex-end; }
+  .game-equip { flex:1 1 260px; background:#161b22; border:1px solid #2a3240; border-radius:12px; padding:12px; }
+  .game-equip h3 { font-size:14px; text-transform:uppercase; letter-spacing:1px; color:#fff; margin-bottom:8px; }
+  #equipSel { width:100%; background:#12161d; color:#e8e8e8; border:1px solid #2a3240; border-radius:8px; padding:9px; font-size:13px; }
+  .equip-prev { text-align:center; margin-top:8px; }
+  .equip-prev img { max-width:220px; height:90px; object-fit:contain; }
+  .equip-prev .rn { font-size:12px; color:#c8cfd9; }
+  .game-stats { flex:0 0 auto; display:flex; gap:12px; }
+  .stat-box { background:#161b22; border:1px solid #2a3240; border-radius:12px; padding:12px 20px; text-align:center; }
+  .stat-box .lbl { font-size:11px; color:#8a94a6; text-transform:uppercase; letter-spacing:1px; }
+  .stat-box .val { font-size:24px; font-weight:800; color:#f5a623; margin-top:4px; }
+  .stat-box .val.gr { color:#35d07f; }
+  .game-btn-zone { text-align:center; padding:16px 0 6px; }
+  .game-arena {
+    position:relative; max-width:1000px; height:430px; margin:0 auto;
+    background:
+      radial-gradient(600px 200px at 50% 0%, rgba(245,166,35,.06), transparent),
+      linear-gradient(180deg,#3a4a33 0%, #2c3a28 55%, #232f1f 100%);
+    border:1px solid #2a3240; border-radius:12px; overflow:hidden; cursor:crosshair;
+  }
+  .game-arena::before {
+    content:''; position:absolute; left:0; right:0; top:0; height:70%;
+    background:repeating-linear-gradient(90deg, rgba(255,255,255,.02) 0 60px, transparent 60px 120px);
+  }
+  .terrorist {
+    position:absolute; height:104px; width:80px;
+    background-size:contain; background-repeat:no-repeat; background-position:bottom;
+    cursor:crosshair; filter:drop-shadow(0 5px 6px rgba(0,0,0,.55));
+    transition:opacity .25s, transform .25s; z-index:2;
+  }
+  .terrorist.killed { opacity:0; transform:scale(.65) rotate(12deg); }
+  .terrorist.escape { opacity:0; transform:translateY(14px); }
+  .money-float {
+    position:absolute; font-size:15px; font-weight:800; color:#35d07f; pointer-events:none;
+    animation:floatUp .7s ease-out forwards; z-index:3; text-shadow:0 1px 3px #000;
+  }
+  @keyframes floatUp { from { opacity:1; transform:translateY(0);} to { opacity:0; transform:translateY(-34px);} }
+  #gameWeapon {
+    position:absolute; bottom:4px; left:50%; transform:translateX(-50%); width:380px; max-width:60%;
+    pointer-events:none; filter:drop-shadow(0 6px 10px rgba(0,0,0,.6)); z-index:1;
+    transition:transform .08s;
+  }
+  #gameWeapon.fire { transform:translateX(-50%) translateY(6px) scale(1.04); }
+  .game-msg { max-width:1000px; margin:12px auto 0; text-align:center; font-size:15px; min-height:24px; color:#d7dce4; }
+  .game-msg.win { color:#35d07f; font-weight:700; }
+  .game-rules { max-width:1000px; margin:10px auto 0; color:#8a94a6; font-size:12.5px; text-align:center; padding:0 10px; }
+
+  footer { text-align:center; color:#5c6675; font-size:12px; margin-top:30px; }
+  #authScreen { position:fixed; inset:0; z-index:100;
+    background: radial-gradient(900px 500px at 50% 0%, #1b2a3d 0%, #0e1116 60%, #0a0c10 100%);
+    display:flex; align-items:center; justify-content:center; padding:16px; }
+  .auth-box { background:#161b22; border:1px solid #2a3240; border-radius:14px;
+    padding:34px 30px; width:min(440px,94vw); text-align:center; }
+  .auth-box h1 { font-size:24px; letter-spacing:3px; color:#fff; text-transform:uppercase; }
+  .auth-box h1 b { color:#f5a623; }
+  .auth-sub { color:#f5a623; letter-spacing:2px; font-size:12px; margin:6px 0 18px; }
+  .auth-tabs { display:flex; gap:8px; justify-content:center; margin-bottom:16px; }
+  .auth-box input { width:100%; background:#0e1116; border:1px solid #2a3240; color:#e8e8e8;
+    border-radius:8px; padding:12px 14px; font-size:15px; margin-bottom:10px; outline:none; }
+  .auth-box input:focus { border-color:#f5a623; }
+  #authSubmit { width:100%; margin-top:4px; }
+  .auth-note { color:#8a94a6; font-size:12px; margin-top:14px; }
+  .auth-msg { min-height:18px; font-size:13px; margin-top:6px; color:#ff6b6b; }
+  #userBar { margin-top:12px; font-size:14px; color:#d7dce4; }
+  #userBar button { margin-left:10px; background:#161b22; color:#8a94a6; border:1px solid #2a3240;
+    border-radius:6px; padding:4px 12px; cursor:pointer; font-size:12px; }
+  #userBar button:hover { color:#e8e8e8; border-color:#f5a623; }
+  .cprice { margin-top:4px; color:#f5a623; font-weight:700; font-size:13px; }
+  .sellbtn { margin-top:6px; background:#20262f; color:#35d07f; border:1px solid #2a3240;
+    border-radius:6px; padding:5px 8px; font-size:11px; cursor:pointer; }
+  .sellbtn:hover { border-color:#35d07f; }
+  .top-table { width:100%; border-collapse:collapse; margin-top:10px; font-size:14px; }
+  .top-table th, .top-table td { padding:8px 10px; border-bottom:1px solid #2a3240; text-align:left; }
+  .top-table th { color:#8a94a6; font-size:12px; letter-spacing:1px; }
+  .top-table tr.me td { background:rgba(245,166,35,.12); }
+</style>
+</head>
+<body>
+<div id="authScreen">
+  <div class="auth-box">
+    <h1>LEVA <b>CASE</b> SIMULATOR</h1>
+    <p class="auth-sub">2k27 · beta 0.1</p>
+    <div class="auth-tabs">
+      <button id="authTabLogin" class="tab active">Вход</button>
+      <button id="authTabReg" class="tab">Регистрация</button>
+    </div>
+    <input id="authLogin" placeholder="Логин (от 3 символов)" autocomplete="off">
+    <input id="authPass" type="password" placeholder="Пароль (от 4 символов)">
+    <button id="authSubmit" class="btn-gold">Войти</button>
+    <p class="auth-note">Аккаунты хранятся только в вашем браузере. Новым игрокам сразу даётся 5 000 ₽.</p>
+    <p id="authMsg" class="auth-msg"></p>
+  </div>
+</div>
+<header>
+  <h1>LEVA <span>CASE</span> SIMULATOR</h1>
+  <p>Кейсы, апгрейдер, крафт и мини-игра — реальные шансы, настоящие скины · beta 0.1</p>
+  <div id="userBar" style="display:none">
+    <span id="userLogin"></span> · баланс: <b id="userMoney" style="color:#f5a623">0 ₽</b>
+    <button id="logoutBtn">Выйти</button>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button id="tabCases" class="tab active">Кейсы</button>
+  <button id="tabUp" class="tab">Апгрейдер</button>
+  <button id="tabCraft" class="tab">Крафт</button>
+  <button id="tabGame" class="tab">Игра</button>
+  <button id="tabTop" class="tab">Топ игроков</button>
+</nav>
+
+<section id="secCases">
+  <section id="cases" class="cases"><div class="loader">Загрузка кейсов…</div></section>
+
+  <div class="open-area">
+    <button id="openBtn" class="btn-gold" disabled>Открыть кейс</button>
+  </div>
+
+  <div class="roulette-wrap">
+    <div class="marker"></div>
+    <div id="strip" class="strip"></div>
+  </div>
+
+  <div id="result" class="result"></div>
+</section>
+
+<section id="secUp" style="display:none">
+  <div class="up-box">
+    <div class="up-grid">
+      <div class="up-col">
+        <h3>Ваши предметы <span>(кликните, чтобы поставить)</span></h3>
+        <div id="upInv" class="up-inv"></div>
+        <div class="up-sum">Ставка: <b id="stakeSum">0 ₽</b> <span id="resetStake" style="color:#8a94a6;font-size:12px;cursor:pointer;">· сбросить</span></div>
+      </div>
+      <div class="up-col">
+        <h3>Цель апгрейда</h3>
+        <select id="targetSel"><option value="">— загрузка… —</option></select>
+        <div class="target-preview" id="targetPrev">
+          <p class="up-note">Выберите предмет из списка</p>
+        </div>
+        <div class="wheel-zone">
+          <div class="chance-line">Шанс: <b id="chancePct">—</b></div>
+          <div class="wheel-box">
+            <canvas id="wheel" width="460" height="460"></canvas>
+            <div class="needle" id="needle"></div>
+          </div>
+          <button id="upBtn" class="btn-gold" disabled style="margin-top:14px">Апгрейд!</button>
+          <p class="up-note">Шанс зависит от соотношения цены ставки и цели (комиссия 10%).<br>Проигранные предметы сгорают, выигранные — падают в инвентарь.</p>
+        </div>
+      </div>
+    </div>
+    <div id="upResult" class="up-result"></div>
+  </div>
+</section>
+
+<section id="secCraft" style="display:none">
+  <div class="up-box">
+    <div class="up-col">
+      <h3>Обмен 10 в 1 <span>(как контракт обмена в CS2)</span></h3>
+      <div id="craftInv" class="up-inv"></div>
+      <div class="craft-status">Выбрано: <b id="craftCount">0/10</b> <span id="craftRar"></span></div>
+      <div class="craft-btn-zone">
+        <button id="craftBtn" class="btn-gold" disabled>Крафт!</button>
+        <p class="craft-hint">Выберите 10 предметов одной редкости — получите один предмет редкостью выше.<br>Ставка 10 «Тайных» даёт шанс на нож или перчатки. StatTrak выпадает с шансом 10%. Предметы расходуются насовсем.</p>
+      </div>
+      <div id="craftResult" class="up-result"></div>
+    </div>
+  </div>
+</section>
+
+<section id="secGame" style="display:none">
+  <div class="game-top">
+    <div class="game-equip">
+      <h3>Ваш скин</h3>
+      <select id="equipSel"><option value="">— без скина (по умолчанию) —</option></select>
+      <div class="equip-prev" id="equipPrev"><p class="up-note">Примените скин из инвентаря</p></div>
+    </div>
+    <div class="game-stats">
+      <div class="stat-box"><div class="lbl">Баланс</div><div class="val gr" id="gameMoney">0 ₽</div></div>
+      <div class="stat-box"><div class="lbl">Сбито</div><div class="val" id="gameKills">0</div></div>
+      <div class="stat-box"><div class="lbl">Время</div><div class="val" id="gameTimer">30</div></div>
+    </div>
+  </div>
+  <div class="game-btn-zone">
+    <button id="startGameBtn" class="btn-gold">Играть</button>
+  </div>
+  <div class="game-arena" id="arena">
+    <img id="gameWeapon" src="" alt="" style="display:none" onerror="this.style.display='none'">
+  </div>
+  <div class="game-msg" id="gameMsg"></div>
+  <p class="game-rules">30 секунд, террористы появляются случайно — кликайте по ним. Каждое попадание: +1 ₽ на баланс. Промах — 0 ₽. Ваш скин из инвентаря отображается в бою.</p>
+</section>
+
+<section id="secTop" style="display:none">
+  <div class="up-box">
+    <div class="up-col">
+      <h3>Топ игроков по балансу</h3>
+      <div id="topTable"></div>
+      <p class="craft-hint">Рейтинг всех аккаунтов этого браузера, отсортирован по балансу.</p>
+    </div>
+  </div>
+</section>
+
+<section class="inv-head">
+  <h2>Инвентарь <span id="invCount"></span></h2>
+  <button id="clearBtn">Очистить инвентарь</button>
+</section>
+<div id="inventory" class="inventory"><p class="empty">Открытые предметы появятся здесь</p></div>
+
+<footer>Цены примерные — как на реальном рынке CS2. Износ влияет на цену. Продажа — за 80% цены. Все предметы виртуальные.</footer>
+
+<script>
+(function(){
+  'use strict';
+
+  var CASES = [
+    { match: 'Dreams & Nightmares Case', label: 'Грёзы и кошмары' },
+    { match: 'Recoil Case',              label: 'Гремучий кейс' },
+    { match: 'Revolution Case',          label: 'Кейс «Революция»' },
+    { match: 'Kilowatt Case',            label: 'Кейс «Киловатт»' },
+    { match: 'Fracture Case',            label: 'Кейс «Разлом»' }
+  ];
+  var GLOVE_SOURCE = 'Clutch Case';
+
+  // Шансы: синее 65%, фиолетовое 16%, розовое 13%, красное 5%, особый предмет (ножи + перчатки) 1%
+  var WEIGHTS = {
+    'rarity_common_weapon':    65.02,
+    'rarity_uncommon_weapon':  15.98,
+    'rarity_rare_weapon':      13.00,
+    'rarity_mythical_weapon':   5.00,
+    'rarity_ancient_weapon':    1.00
+  };
+  var RARITY_RU = {
+    'rarity_default_weapon':  'Ширпотреб',
+    'rarity_common_weapon':   'Армейское качество',
+    'rarity_uncommon_weapon': 'Запрещённое',
+    'rarity_rare_weapon':     'Засекреченное',
+    'rarity_mythical_weapon': 'Тайное',
+    'rarity_ancient_weapon':  '★ Особый предмет'
+  };
+  var COL_BY_RID = {
+    'rarity_default_weapon':  '#b0c3d9',
+    'rarity_common_weapon':   '#4b69ff',
+    'rarity_uncommon_weapon': '#8847ff',
+    'rarity_rare_weapon':     '#d32ce6',
+    'rarity_mythical_weapon': '#eb4b4b',
+    'rarity_ancient_weapon':  '#ffd700'
+  };
+  var BASE_PRICE = {
+    'rarity_default_weapon':  15,
+    'rarity_common_weapon':   25,
+    'rarity_uncommon_weapon': 100,
+    'rarity_rare_weapon':     400,
+    'rarity_mythical_weapon': 1600,
+    'rarity_ancient_weapon':  7500
+  };
+
+  // Реальные рыночные цены известных скинов (примерно, в рублях)
+  var FAMOUS = {
+    // Кобблстоун
+    'AWP | Dragon Lore': 650000,
+    'M4A1-S | Knight': 95000,
+    'CZ75-Auto | Chalice': 26000,
+    'Desert Eagle | Hand Cannon': 22000,
+    'MP9 | Dark Age': 2700,
+    'P2000 | Chainmail': 2600,
+    'MAG-7 | Silver': 700,
+    'Sawed-Off | Rust Coat': 530,
+    'USP-S | Royal Blue': 500,
+    'Nova | Green Apple': 480,
+    'P90 | Storm': 110,
+    'SCAR-20 | Storm': 120,
+    'Dual Berettas | Briar': 140,
+    'MAC-10 | Indigo': 120,
+    'UMP-45 | Indigo': 120,
+    // Грёзы и кошмары
+    'AK-47 | Nightwish': 5200,
+    'M4A1-S | Night Terror': 6000,
+    'AWP | Duality': 1400,
+    'MP9 | Starlight Protector': 1300,
+    'USP-S | Ticket to Hell': 900,
+    'FAMAS | Rapid Eye Movement': 250,
+    'MP7 | Abyssal Apparition': 300,
+    'MAG-7 | Foresight': 200,
+    // Гремучий
+    'AK-47 | Ice Coaled': 1200,
+    'P90 | Neoqueen': 1100,
+    'AWP | Chromatic Aberration': 1400,
+    'Glock-18 | Winterized': 300,
+    // Революция
+    'M4A4 | Temukau': 5500,
+    'AK-47 | Head Shot': 3000,
+    // Киловатт
+    'M4A1-S | Black Lotus': 8000,
+    'AK-47 | Inheritance': 4000,
+    'Glock-18 | Block-18': 3500,
+    'USP-S | Jawbreaker': 800,
+    // Разлом
+    'Desert Eagle | Printstream': 7500,
+    'AK-47 | Legion of Anubis': 2500,
+    'M4A4 | Tooth Fairy': 2200
+  };
+
+  // Износ: множитель цены и шанс выпадения состояния
+  var WEARS = [
+    { name:'Прямо с завода',             mult:1.5,  p:12 },
+    { name:'Немного поношенное',         mult:1.25, p:18 },
+    { name:'После полевых испытаний',    mult:1.0,  p:40 },
+    { name:'Поношенное',                 mult:0.8,  p:18 },
+    { name:'Закалённое в боях',          mult:0.6,  p:12 }
+  ];
+  function assignWear() {
+    var r = Math.random() * 100, acc = 0;
+    for (var i = 0; i < WEARS.length; i++) { acc += WEARS[i].p; if (r < acc) return WEARS[i]; }
+    return WEARS[2];
+  }
+
+  // Коллекция Cobblestone: имя → [редкость, вес]
+  var COBBLE = [
+    ['P90 | Storm',              'rarity_default_weapon',  2],
+    ['SCAR-20 | Storm',          'rarity_default_weapon',  2],
+    ['UMP-45 | Indigo',          'rarity_common_weapon',  10],
+    ['MAC-10 | Indigo',          'rarity_common_weapon',  10],
+    ['Dual Berettas | Briar',    'rarity_common_weapon',  10],
+    ['USP-S | Royal Blue',       'rarity_common_weapon',  10],
+    ['Nova | Green Apple',       'rarity_common_weapon',  10],
+    ['MAG-7 | Silver',           'rarity_common_weapon',  10],
+    ['Sawed-Off | Rust Coat',    'rarity_common_weapon',  10],
+    ['P2000 | Chainmail',        'rarity_common_weapon',  10],
+    ['MP9 | Dark Age',           'rarity_common_weapon',  10],
+    ['CZ75-Auto | Chalice',      'rarity_uncommon_weapon', 8],
+    ['Desert Eagle | Hand Cannon','rarity_uncommon_weapon', 8],
+    ['M4A1-S | Knight',          'rarity_rare_weapon',     3.2]
+  ];
+  var DRAGON_NAME = 'AWP | Dragon Lore';
+  var DRAGON_FALLBACK_IMG = 'https://raw.githubusercontent.com/ByMykel/counter-strike-image-tracker/main/static/panorama/images/econ/default_generated/weapon_awp_cu_medieval_dragon_light_png.png';
+  var DRAGON_CHANCE = 0.5; // шанс дропа Dragon Lore из кейса «Кобблстоун», %
+
+  // Контракт обмена: следующая редкость
+  var NEXT_RID = {
+    'rarity_default_weapon':  'rarity_common_weapon',
+    'rarity_common_weapon':   'rarity_uncommon_weapon',
+    'rarity_uncommon_weapon': 'rarity_rare_weapon',
+    'rarity_rare_weapon':     'rarity_mythical_weapon',
+    'rarity_mythical_weapon': 'rarity_ancient_weapon'
+  };
+  var RARITY_ORDER = ['rarity_default_weapon','rarity_common_weapon','rarity_uncommon_weapon','rarity_rare_weapon','rarity_mythical_weapon'];
+  var RARITY_LABEL = {
+    'rarity_default_weapon':'Ширпотреб','rarity_common_weapon':'синие','rarity_uncommon_weapon':'фиолетовые',
+    'rarity_rare_weapon':'розовые','rarity_mythical_weapon':'красные'
+  };
+
+  var casesEl   = document.getElementById('cases');
+  var openBtn   = document.getElementById('openBtn');
+  var strip     = document.getElementById('strip');
+  var wrapEl    = document.querySelector('.roulette-wrap');
+  var resultEl  = document.getElementById('result');
+  var invEl     = document.getElementById('inventory');
+  var invCount  = document.getElementById('invCount');
+  var clearBtn  = document.getElementById('clearBtn');
+
+  var tabs = { cases:'tabCases', up:'tabUp', craft:'tabCraft', game:'tabGame', top:'tabTop' };
+  var secs = { cases:'secCases', up:'secUp', craft:'secCraft', game:'secGame', top:'secTop' };
+
+  var upInvEl   = document.getElementById('upInv');
+  var stakeSumEl= document.getElementById('stakeSum');
+  var targetSel = document.getElementById('targetSel');
+  var targetPrev= document.getElementById('targetPrev');
+  var chanceEl  = document.getElementById('chancePct');
+  var upBtn     = document.getElementById('upBtn');
+  var upResult  = document.getElementById('upResult');
+  var needleEl  = document.getElementById('needle');
+  var wheelCv   = document.getElementById('wheel');
+  var resetStake= document.getElementById('resetStake');
+
+  var craftInvEl  = document.getElementById('craftInv');
+  var craftCountEl= document.getElementById('craftCount');
+  var craftRarEl  = document.getElementById('craftRar');
+  var craftBtn    = document.getElementById('craftBtn');
+  var craftResult = document.getElementById('craftResult');
+
+  var equipSel   = document.getElementById('equipSel');
+  var equipPrev  = document.getElementById('equipPrev');
+  var arenaEl    = document.getElementById('arena');
+  var gameWeapon = document.getElementById('gameWeapon');
+  var gameMoneyEl= document.getElementById('gameMoney');
+  var gameKillsEl= document.getElementById('gameKills');
+  var gameTimerEl= document.getElementById('gameTimer');
+  var gameMsgEl  = document.getElementById('gameMsg');
+  var startGameBtn = document.getElementById('startGameBtn');
+
+  var loadedCases = [];
+  var glovePool = [];
+  var catalog = [];
+  var specialPool = [];
+  var currentCase = null;
+  var spinning = false;
+  var upgrading = false;
+  var inventory = [];
+  var stake = [];
+  var craftSel = [];
+  var target = null;
+  var equipped = null;
+
+  var money = 0;
+
+  // ===== АККАУНТЫ (хранятся в браузере) =====
+  var currentUser = null;
+  var authMode = 'login';
+
+  function usersLoad() { try { return JSON.parse(localStorage.getItem('leva_users') || '{}'); } catch(e) { return {}; } }
+  function usersSave(u) { try { localStorage.setItem('leva_users', JSON.stringify(u)); } catch(e){} }
+
+  function persistUser() {
+    if (!currentUser) return;
+    var u = usersLoad();
+    u[currentUser.login] = { pass: currentUser.pass, money: money, inv: inventory.slice(-300), equipped: equipped || null };
+    usersSave(u);
+  }
+
+  function updateUserMoney() {
+    document.getElementById('userMoney').textContent = fmt(money);
+  }
+
+  function applyUser(u) {
+    currentUser = u;
+    money = u.money || 0;
+    inventory = u.inv || [];
+    equipped = u.equipped || null;
+    stake = []; craftSel = []; target = null;
+    localStorage.setItem('leva_current', u.login);
+    document.getElementById('authScreen').style.display = 'none';
+    document.getElementById('userBar').style.display = '';
+    document.getElementById('userLogin').textContent = '\uD83D\uDC64 ' + u.login;
+    updateUserMoney();
+    renderInv(); renderUpInv(); renderCraftInv(); fillEquipSel(); updateGameHud(); fillTargetSelect();
+  }
+
+  function logout() {
+    persistUser();
+    currentUser = null;
+    money = 0; inventory = []; stake = []; craftSel = []; target = null; equipped = null;
+    localStorage.removeItem('leva_current');
+    document.getElementById('authScreen').style.display = 'flex';
+    document.getElementById('userBar').style.display = 'none';
+    authMsgSet('');
+    document.getElementById('authPass').value = '';
+  }
+
+  function authMsgSet(t, ok) {
+    var m = document.getElementById('authMsg');
+    if (!t) { m.textContent = ''; return; }
+    m.textContent = t;
+    m.style.color = ok ? '#35d07f' : '#ff6b6b';
+  }
+
+  function doAuth() {
+    var login = document.getElementById('authLogin').value.trim();
+    var pass = document.getElementById('authPass').value;
+    if (login.length < 3) return authMsgSet('Логин — минимум 3 символа');
+    if (pass.length < 4) return authMsgSet('Пароль — минимум 4 символа');
+    var u = usersLoad();
+    if (authMode === 'reg') {
+      if (u[login]) return authMsgSet('Такой логин уже занят');
+      var startMoney = 5000, startInv = [];
+      if (localStorage.getItem('cs2sim_money') || localStorage.getItem('cs2sim_inv')) {
+        // перенос старого прогресса в первый созданный аккаунт
+        startMoney += +(localStorage.getItem('cs2sim_money') || 0);
+        try { startInv = JSON.parse(localStorage.getItem('cs2sim_inv') || '[]'); } catch(e){}
+        localStorage.removeItem('cs2sim_money');
+        localStorage.removeItem('cs2sim_inv');
+      }
+      u[login] = { pass: hashStr(pass), money: startMoney, inv: startInv };
+      usersSave(u);
+      applyUser({ login: login, pass: u[login].pass, money: startMoney, inv: startInv, equipped: null });
+    } else {
+      if (!u[login]) return authMsgSet('Нет такого аккаунта — зарегистрируйтесь');
+      if (u[login].pass !== hashStr(pass)) return authMsgSet('Неверный пароль');
+      applyUser({ login: login, pass: u[login].pass, money: u[login].money || 0, inv: u[login].inv || [], equipped: u[login].equipped || null });
+    }
+  }
+
+  document.getElementById('authTabLogin').onclick = function(){
+    authMode = 'login';
+    document.getElementById('authTabLogin').classList.add('active');
+    document.getElementById('authTabReg').classList.remove('active');
+    document.getElementById('authSubmit').textContent = 'Войти';
+    authMsgSet('');
+  };
+  document.getElementById('authTabReg').onclick = function(){
+    authMode = 'reg';
+    document.getElementById('authTabReg').classList.add('active');
+    document.getElementById('authTabLogin').classList.remove('active');
+    document.getElementById('authSubmit').textContent = 'Создать аккаунт';
+    authMsgSet('');
+  };
+  document.getElementById('authSubmit').onclick = doAuth;
+  document.getElementById('authPass').onkeydown = function(e){ if (e.key === 'Enter') doAuth(); };
+  document.getElementById('logoutBtn').onclick = logout;
+
+  // авто-вход
+  (function(){
+    var cur = localStorage.getItem('leva_current');
+    if (cur) {
+      var u = usersLoad();
+      if (u[cur]) applyUser({ login: cur, pass: u[cur].pass, money: u[cur].money || 0, inv: u[cur].inv || [], equipped: u[cur].equipped || null });
+    }
+  })();
+
+  function fetchJSON(url) {
+    return fetch(url).then(function(r){
+      if (!r.ok) throw new Error(r.status);
+      return r.json();
+    });
+  }
+
+  function hashStr(s) {
+    var h = 0;
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+    return Math.abs(h);
+  }
+
+  function isGloves(name) { return /Gloves|Hand Wrappers/i.test(name); }
+
+  function priceOf(name, rid, st, mult) {
+    mult = mult || 1;
+    var famous = FAMOUS[name];
+    var base = famous || (isGloves(name) ? 9000 : (BASE_PRICE[rid] || 20));
+    var m = famous
+      ? 0.92 + (hashStr(name) % 100) / 100 * 0.16
+      : 0.7 + (hashStr(name) % 100) / 100 * 0.9;
+    return Math.round(base * m * mult * (st ? 1.4 : 1));
+  }
+
+  function fixItem(it) {
+    if (!it.rid) {
+      var map = { '#b0c3d9':'rarity_default_weapon', '#4b69ff':'rarity_common_weapon', '#8847ff':'rarity_uncommon_weapon',
+                  '#d32ce6':'rarity_rare_weapon', '#eb4b4b':'rarity_mythical_weapon', '#ffd700':'rarity_ancient_weapon' };
+      it.rid = map[it.color] || 'rarity_common_weapon';
+    }
+    if (!it.wear) { it.wear = 'После полевых испытаний'; it.mult = 1; }
+    if (!it.price) it.price = priceOf(it.name, it.rid, it.st, it.mult || 1);
+    return it;
+  }
+  inventory.forEach(fixItem);
+
+  function gloveItem(k) {
+    return {
+      name: k.name.replace('★ ',''), img: k.image, color: '#ffd700',
+      rid: 'rarity_ancient_weapon',
+      rarityName: '★ Особый предмет',
+      weight: WEIGHTS['rarity_ancient_weapon'],
+      gloves: true, col: 'Clutch Case'
+    };
+  }
+
+  function knifeItem(k, col) {
+    return {
+      name: k.name.replace('★ ',''), img: k.image, color: '#ffd700',
+      rid: 'rarity_ancient_weapon',
+      rarityName: '★ Особый предмет',
+      weight: WEIGHTS['rarity_ancient_weapon'],
+      knife: true, col: col
+    };
+  }
+
+  function buildDragon(s) {
+    return {
+      name: DRAGON_NAME,
+      img: (s && s.image) || DRAGON_FALLBACK_IMG,
+      color: '#eb4b4b',
+      rid: 'rarity_mythical_weapon',
+      rarityName: 'Тайное',
+      weight: 0, knife: false, dragon: true, col: 'Кобблстоун'
+    };
+  }
+
+  function cobbleFromCrates(data) {
+    var cobCrate = data.filter(function(c){ return /Cobblestone/i.test(c.name || ''); })[0];
+    if (!cobCrate || !cobCrate.contains) return null;
+    var items = [], dragon = null;
+    cobCrate.contains.forEach(function(s){
+      if (s.name === DRAGON_NAME) { dragon = buildDragon(s); return; }
+      var ov = null;
+      for (var i = 0; i < COBBLE.length; i++) if (COBBLE[i][0] === s.name) ov = COBBLE[i];
+      if (!ov) return;
+      items.push({
+        name: s.name, img: s.image, color: COL_BY_RID[ov[1]],
+        rid: ov[1], rarityName: RARITY_RU[ov[1]] || s.rarity.name,
+        weight: ov[2], knife: false, col: 'Кобблстоун'
+      });
+    });
+    if (!items.length) return null;
+    if (!dragon) dragon = buildDragon(null);
+    return { items: items, dragon: dragon, img: cobCrate.image || dragon.img };
+  }
+
+  function cobbleFromSkins(allSkins) {
+    var byName = {};
+    allSkins.forEach(function(s){ if (!byName[s.name]) byName[s.name] = s; });
+    var items = [], dragon = null;
+    COBBLE.forEach(function(ov){
+      var s = byName[ov[0]];
+      items.push({
+        name: ov[0], img: s ? s.image : '', color: COL_BY_RID[ov[1]],
+        rid: ov[1], rarityName: RARITY_RU[ov[1]] || '',
+        weight: ov[2], knife: false, col: 'Кобблстоун'
+      });
+    });
+    dragon = buildDragon(byName[DRAGON_NAME]);
+    return { items: items, dragon: dragon, img: dragon.img };
+  }
+
+  function loadCases() {
+    var base = 'https://bymykel.github.io/CSGO-API/api/en/';
+    var cratesP = fetchJSON(base + 'crates.json')
+      .catch(function(){ return fetchJSON('https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en/crates.json'); });
+
+    cratesP.then(function(data){
+      // пул перчаток
+      var gc = data.filter(function(c){ return c.type === 'Case' && c.name === GLOVE_SOURCE; })[0];
+      if (gc && gc.contains_rare) {
+        glovePool = gc.contains_rare.filter(function(k){ return isGloves(k.name); }).map(gloveItem);
+      }
+      var cob = cobbleFromCrates(data);
+      var whenCob = cob ? Promise.resolve(cob)
+        : fetchJSON(base + 'skins.json')
+            .catch(function(){ return fetchJSON('https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en/skins.json'); })
+            .then(cobbleFromSkins);
+
+      return whenCob.then(function(cob){
+        loadedCases = [];
+        CASES.forEach(function(want){
+          var found = data.filter(function(c){ return c.type === 'Case' && c.name === want.match; })[0];
+          if (!found) return;
+          var items = (found.contains || []).map(function(s){
+            return {
+              name: s.name, img: s.image, color: s.rarity.color,
+              rid: s.rarity.id,
+              rarityName: RARITY_RU[s.rarity.id] || s.rarity.name,
+              weight: WEIGHTS[s.rarity.id] || 1,
+              knife: false, col: want.label
+            };
+          });
+          (found.contains_rare || []).forEach(function(k){
+            items.push(knifeItem(k, want.label));
+          });
+          glovePool.forEach(function(g){ items.push({ name:g.name, img:g.img, color:g.color, rid:g.rid, rarityName:g.rarityName, weight:g.weight, gloves:true, col:g.col }); });
+          if (items.length) loadedCases.push({ label: want.label, img: found.image, items: items });
+        });
+
+        // Кейс «Кобблстоун»: коллекция + ножи + перчатки; Dragon Lore — отдельный шанс 0,5%
+        var cobItems = cob.items.concat(glovePool.map(function(g){ return { name:g.name, img:g.img, color:g.color, rid:g.rid, rarityName:g.rarityName, weight:g.weight, gloves:true, col:g.col }; }));
+        var cobKnifeSrc = data.filter(function(c){ return c.type === 'Case' && c.name === GLOVE_SOURCE; })[0];
+        loadedCases.push({ label: 'Кейс «Кобблстоун»', img: cob.img, items: cobItems, cobble: true, dragon: cob.dragon });
+        // ножи для кобблстоуна — из обычных кейсов (уникальные имена)
+        var knifeNames = {};
+        loadedCases.forEach(function(c){ if (c.cobble) return; c.items.forEach(function(it){ if (it.knife) knifeNames[it.name] = it; }); });
+        Object.keys(knifeNames).forEach(function(n){
+          var k = knifeNames[n];
+          cobItems.push({ name:k.name, img:k.img, color:k.color, rid:k.rid, rarityName:k.rarityName, weight:k.weight, knife:true, col:'Кобблстоун' });
+        });
+
+        buildCatalog();
+        renderCaseMenu();
+        fillTargetSelect();
+      });
+    })
+    .catch(function(){
+      casesEl.innerHTML = '<div class="error">Не удалось загрузить базу скинов. Проверьте интернет.<br><button onclick="location.reload()">Повторить</button></div>';
+    });
+  }
+
+  function buildCatalog() {
+    var seen = {}, list = [];
+    loadedCases.forEach(function(c){
+      c.items.forEach(function(it){
+        if (seen[it.name]) return;
+        seen[it.name] = 1;
+        list.push({ name: it.name, img: it.img, color: it.color, rid: it.rid, col: it.col, price: priceOf(it.name, it.rid, false, 1) });
+      });
+    });
+    var cob = loadedCases.filter(function(c){ return c.cobble; })[0];
+    if (cob) {
+      list.push({ name: cob.dragon.name, img: cob.dragon.img, color: cob.dragon.color, rid: cob.dragon.rid, col: cob.dragon.col, price: priceOf(cob.dragon.name, cob.dragon.rid, false, 1), dragon: true });
+    }
+    // пул особых предметов для крафта: ножи + перчатки (без Dragon Lore)
+    var sp = {}, spList = [];
+    loadedCases.forEach(function(c){
+      c.items.forEach(function(it){
+        if (!(it.knife || it.gloves)) return;
+        if (sp[it.name]) return;
+        sp[it.name] = 1;
+        spList.push({ name: it.name, img: it.img, color: it.color, rid: it.rid, col: it.col, price: priceOf(it.name, it.rid, false, 1), knife: !!it.knife, gloves: !!it.gloves });
+      });
+    });
+    specialPool = spList;
+    list.sort(function(a,b){ return a.price - b.price; });
+    catalog = list;
+  }
+
+  function renderCaseMenu() {
+    casesEl.innerHTML = '';
+    loadedCases.forEach(function(c, i){
+      var d = document.createElement('div');
+      d.className = 'case-card' + (i === 0 ? ' active' : '');
+      var cost = c.cobble ? 5000 : 1000;
+      d.innerHTML = '<img src="' + c.img + '" alt=""><div class="cname">' + c.label + '</div><div class="cprice">' + fmt(cost) + '</div>';
+      d.onclick = function(){
+        if (spinning) return;
+        document.querySelectorAll('.case-card').forEach(function(x){ x.classList.remove('active'); });
+        d.classList.add('active');
+        currentCase = c;
+      };
+      if (i === 0) currentCase = c;
+      casesEl.appendChild(d);
+    });
+    openBtn.disabled = false;
+  }
+
+  function pickItem(items) {
+    // нормализация: процент редкости делится между всеми предметами этой редкости в кейсе
+    var counts = {};
+    items.forEach(function(it){ counts[it.rid] = (counts[it.rid] || 0) + 1; });
+    var weights = items.map(function(it){
+      var w = WEIGHTS[it.rid];
+      if (w === undefined) w = WEIGHTS['rarity_common_weapon'];
+      return w / counts[it.rid];
+    });
+    var total = weights.reduce(function(s, w){ return s + w; }, 0);
+    var r = Math.random() * total;
+    for (var i = 0; i < items.length; i++) {
+      r -= weights[i];
+      if (r <= 0) return items[i];
+    }
+    return items[items.length - 1];
+  }
+
+  function isKnife(item) {
+    return item.knife || item.gloves || item.dragon ||
+           item.name.indexOf('Knife') !== -1 || item.name.indexOf('Bayonet') !== -1 ||
+           item.name.indexOf('Karambit') !== -1 || item.name.indexOf('Dagger') !== -1 ||
+           item.name.indexOf('Talon') !== -1 || item.name.indexOf('Butterfly') !== -1 ||
+           item.name.indexOf('Skele') !== -1 || item.name.indexOf('Ursus') !== -1 ||
+           item.name.indexOf('Navaja') !== -1 || item.name.indexOf('Stiletto') !== -1 ||
+           item.name.indexOf('Nomad') !== -1 || item.name.indexOf('Paracord') !== -1 ||
+           item.name.indexOf('Survival') !== -1 || item.name.indexOf('Classic') !== -1 ||
+           item.name.indexOf('Gut Knife') !== -1 || item.name.indexOf('Flip Knife') !== -1 ||
+           item.name.indexOf('Huntsman') !== -1 || item.name.indexOf('Falchion') !== -1 ||
+           item.name.indexOf('Bowie') !== -1 || item.name.indexOf('Kukri') !== -1;
+  }
+
+  function makeCard(item, withStatTrak) {
+    var d = document.createElement('div');
+    d.className = 'rcard';
+    d.style.setProperty('--rc', item.color);
+    var label = (withStatTrak ? 'StatTrak™ ' : '') + item.name;
+    d.innerHTML = '<img src="' + item.img + '" alt="" onerror="this.style.opacity=.2"><div class="rn">' + label + '</div>';
+    return d;
+  }
+
+  function renderStrip(winner) {
+    strip.style.transition = 'none';
+    strip.style.transform = 'translateX(0)';
+    strip.innerHTML = '';
+    var winnerIdx = 50;
+    for (var i = 0; i < 56; i++) {
+      var filler = pickItem(currentCase.items);
+      strip.appendChild(makeCard(filler, false));
+    }
+    var w = makeCard(winner, winner.st);
+    strip.insertBefore(w, strip.children[winnerIdx]);
+    strip.getBoundingClientRect();
+    var cardW = 158;
+    var offset = winnerIdx * cardW + 75 - wrapEl.clientWidth / 2 + (Math.random() * 70 - 35);
+    offset = Math.max(offset, 0);
+    requestAnimationFrame(function(){
+      strip.style.transition = 'transform 6s cubic-bezier(0.12, 0.75, 0.15, 1)';
+      strip.style.transform = 'translateX(-' + offset + 'px)';
+    });
+  }
+
+  function saveInv() {
+    persistUser();
+    renderInv();
+    renderUpInv();
+    renderCraftInv();
+    fillEquipSel();
+  }
+
+  function fmt(n) { return n.toLocaleString('ru-RU') + ' ₽'; }
+
+  function renderInv() {
+    invEl.innerHTML = '';
+    invCount.textContent = inventory.length ? '(' + inventory.length + ')' : '';
+    if (!inventory.length) {
+      invEl.innerHTML = '<p class="empty">Открытые предметы появятся здесь</p>';
+      return;
+    }
+    var total = 0;
+    inventory.forEach(function(it){ total += it.price || 0; });
+    var head = document.createElement('p');
+    head.className = 'empty';
+    head.style.padding = '0 0 10px';
+    head.textContent = 'Стоимость инвентаря: ' + fmt(total);
+    invEl.appendChild(head);
+    inventory.slice().reverse().forEach(function(it){
+      var d = document.createElement('div');
+      d.className = 'inv-item';
+      d.style.setProperty('--rc', it.color);
+      d.innerHTML = '<img src="' + it.img + '" alt="" onerror="this.style.opacity=.2">' +
+        '<div class="rn">' + (it.st ? '<div class="rst">StatTrak™</div>' : '') + it.name + '</div>' +
+        '<div class="wr">' + (it.wear || '') + '</div>' +
+        '<div class="pr">' + fmt(it.price || 0) + '</div>' +
+        '<button class="sellbtn">Продать за ' + fmt(Math.round((it.price || 0) * 0.8)) + '</button>';
+      (function(item, node){
+        node.querySelector('.sellbtn').onclick = function(ev){
+          ev.stopPropagation();
+          var i = inventory.indexOf(item);
+          if (i === -1) return;
+          var si = stake.indexOf(item); if (si !== -1) stake.splice(si, 1);
+          var ci = craftSel.indexOf(item); if (ci !== -1) craftSel.splice(ci, 1);
+          inventory.splice(i, 1);
+          money += Math.round((item.price || 0) * 0.8);
+          saveMoney(); saveInv(); updateUpState(); updateCraftState();
+        };
+      })(it, d);
+      invEl.appendChild(d);
+    });
+  }
+
+  openBtn.onclick = function() {
+    if (!currentCase || spinning) return;
+    var caseCost = currentCase.cobble ? 5000 : 1000;
+    if (money < caseCost) {
+      resultEl.className = 'result show';
+      resultEl.style.color = '#ff6b6b';
+      resultEl.textContent = '\u2717 Не хватает валюты: кейс стоит ' + fmt(caseCost) + ', у вас ' + fmt(money) + '. Заработайте в мини-игре или продайте скины.';
+      return;
+    }
+    money -= caseCost;
+    saveMoney();
+    spinning = true;
+    openBtn.disabled = true;
+    resultEl.style.color = '';
+    resultEl.classList.remove('show');
+    var winner;
+    if (currentCase.cobble && Math.random() * 100 < DRAGON_CHANCE) {
+      var dg = currentCase.dragon;
+      winner = { name: dg.name, img: dg.img, color: dg.color, rid: dg.rid, rarityName: dg.rarityName, knife:false, dragon:true, col: dg.col };
+    } else {
+      winner = pickItem(currentCase.items);
+    }
+    winner.st = !isGloves(winner.name) && Math.random() < 0.10;
+    var w = assignWear();
+    winner.wear = w.name; winner.mult = w.mult;
+    winner.price = priceOf(winner.name, winner.rid, winner.st, winner.mult);
+    renderStrip(winner);
+    setTimeout(function(){
+      resultEl.style.setProperty('--rc', winner.color);
+      resultEl.innerHTML =
+        '<div class="rrar" style="font-size:13px;letter-spacing:1px;">РЕЗУЛЬТАТ</div>' +
+        '<img src="' + winner.img + '" alt="" onerror="this.style.opacity=.2">' +
+        '<div class="rname">' + (winner.st ? 'StatTrak™ ' : '') + winner.name + '</div>' +
+        '<div class="rrar">' + winner.rarityName + '</div>' +
+        '<div class="rw">' + winner.wear + '</div>' +
+        '<div class="pr" style="color:#f5a623;font-weight:700;margin-top:4px;">' + fmt(winner.price) + '</div>' +
+        (winner.st ? '<div class="rst">StatTrak™</div>' : '');
+      resultEl.classList.add('show');
+      inventory.push({ name: winner.name, img: winner.img, color: winner.color, rid: winner.rid, st: winner.st, price: winner.price, wear: winner.wear, mult: winner.mult, col: winner.col || null });
+      saveInv();
+      spinning = false;
+      openBtn.disabled = false;
+    }, 6100);
+  };
+
+  clearBtn.onclick = function() {
+    if (confirm('Точно очистить инвентарь?')) {
+      inventory = [];
+      stake = [];
+      craftSel = [];
+      saveInv();
+      updateUpState();
+      updateCraftState();
+    }
+  };
+
+  // ===== ВКЛАДКИ =====
+
+  function switchTab(name) {
+    Object.keys(tabs).forEach(function(k){
+      document.getElementById(tabs[k]).classList.toggle('active', k === name);
+    });
+    Object.keys(secs).forEach(function(k){
+      document.getElementById(secs[k]).style.display = (k === name) ? '' : 'none';
+    });
+    if (name === 'up') { renderUpInv(); updateUpState(); }
+    if (name === 'craft') { renderCraftInv(); updateCraftState(); }
+    if (name === 'game') { fillEquipSel(); updateGameHud(); }
+    if (name === 'top') { renderTop(); }
+  }
+  document.getElementById(tabs.cases).onclick = function(){ switchTab('cases'); };
+  document.getElementById(tabs.up).onclick    = function(){ switchTab('up'); };
+  document.getElementById(tabs.craft).onclick = function(){ switchTab('craft'); };
+  document.getElementById(tabs.game).onclick  = function(){ switchTab('game'); };
+  document.getElementById(tabs.top).onclick   = function(){ switchTab('top'); };
+
+  // ===== ТОП ИГРОКОВ =====
+  function renderTop() {
+    var el = document.getElementById('topTable');
+    var u = usersLoad();
+    var rows = Object.keys(u).map(function(k){
+      var inv = u[k].inv || [];
+      var sum = inv.reduce(function(s, it){ return s + (it.price || 0); }, 0);
+      return { login: k, money: u[k].money || 0, invSum: sum, cnt: inv.length };
+    });
+    rows.sort(function(a, b){ return b.money - a.money; });
+    if (!rows.length) { el.innerHTML = '<p class="empty">Пока нет игроков — зарегистрируйтесь</p>'; return; }
+    var medals = ['🥇','🥈','🥉'];
+    var html = '<table class="top-table"><tr><th>#</th><th>Игрок</th><th>Баланс</th><th>Инвентарь</th><th>Предметов</th></tr>';
+    rows.forEach(function(r, i){
+      var you = currentUser && currentUser.login === r.login;
+      html += '<tr' + (you ? ' class="me"' : '') + '><td>' + (medals[i] || (i + 1)) + '</td><td>' + r.login + (you ? ' (вы)' : '') + '</td><td>' + fmt(r.money) + '</td><td>' + fmt(r.invSum) + '</td><td>' + r.cnt + '</td></tr>';
+    });
+    el.innerHTML = html + '</table>';
+  }
+
+  // ===== АПГРЕЙДЕР =====
+
+  function renderUpInv() {
+    upInvEl.innerHTML = '';
+    if (!inventory.length) {
+      upInvEl.innerHTML = '<p class="empty">Инвентарь пуст — откройте кейсы</p>';
+      return;
+    }
+    inventory.forEach(function(it){
+      var d = document.createElement('div');
+      d.className = 'up-item' + (stake.indexOf(it) !== -1 ? ' sel' : '');
+      d.style.setProperty('--rc', it.color);
+      d.innerHTML = '<img src="' + it.img + '" alt="" onerror="this.style.opacity=.2">' +
+        '<div class="rn">' + it.name + '</div><div class="pr">' + fmt(it.price || 0) + '</div>';
+      d.onclick = function(){
+        if (upgrading) return;
+        var i = stake.indexOf(it);
+        if (i !== -1) stake.splice(i, 1); else stake.push(it);
+        d.classList.toggle('sel');
+        updateUpState();
+      };
+      upInvEl.appendChild(d);
+    });
+  }
+
+  function fillTargetSelect() {
+    targetSel.innerHTML = '<option value="">— выберите цель —</option>';
+    catalog.forEach(function(it, idx){
+      var o = document.createElement('option');
+      o.value = idx;
+      o.textContent = (it.gloves ? '🧤 ' : (it.dragon ? '🐉 ' : isKnife(it) ? '🔪 ' : '')) + it.name + ' — ' + fmt(it.price);
+      targetSel.appendChild(o);
+    });
+  }
+
+  function currentChance() {
+    if (!stake.length || !target) return 0;
+    var stakeVal = stake.reduce(function(s, it){ return s + (it.price || 0); }, 0);
+    return Math.min(90, Math.max(0.5, stakeVal / target.price * 90));
+  }
+
+  function updateUpState() {
+    var stakeVal = stake.reduce(function(s, it){ return s + (it.price || 0); }, 0);
+    stakeSumEl.textContent = fmt(stakeVal);
+    if (target) {
+      targetPrev.innerHTML = '<img src="' + target.img + '" alt="" onerror="this.style.opacity=.2">' +
+        '<div class="rn">' + target.name + '</div><div class="pr">' + fmt(target.price) + '</div>';
+    }
+    var ch = currentChance();
+    chanceEl.textContent = (stake.length && target) ? ch.toFixed(1) + '%' : '—';
+    drawWheel(ch || 0);
+    upBtn.disabled = !(stake.length && target && !upgrading);
+  }
+
+  targetSel.onchange = function() {
+    var v = targetSel.value;
+    target = v === '' ? null : catalog[+v];
+    upResult.className = 'up-result';
+    upResult.style.display = 'none';
+    updateUpState();
+  };
+
+  resetStake.onclick = function(){ if (!upgrading) { stake = []; renderUpInv(); updateUpState(); } };
+
+  function drawWheel(chance) {
+    var ctx = wheelCv.getContext('2d');
+    var w = wheelCv.width, c = w / 2, r = c - 14;
+    ctx.clearRect(0, 0, w, w);
+    ctx.beginPath(); ctx.arc(c, c, r, 0, Math.PI * 2);
+    ctx.fillStyle = '#3a1420'; ctx.fill();
+    if (chance > 0) {
+      var half = (chance / 100) * Math.PI;
+      ctx.beginPath();
+      ctx.moveTo(c, c);
+      ctx.arc(c, c, r, -Math.PI / 2 - half, -Math.PI / 2 + half);
+      ctx.closePath();
+      ctx.fillStyle = '#123a28'; ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(c, c);
+      ctx.arc(c, c, r - 4, -Math.PI / 2 - half, -Math.PI / 2 + half);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(53,208,127,.55)'; ctx.fill();
+    }
+    ctx.beginPath(); ctx.arc(c, c, r, 0, Math.PI * 2);
+    ctx.lineWidth = 8; ctx.strokeStyle = '#2a3240'; ctx.stroke();
+  }
+
+  upBtn.onclick = function() {
+    if (upgrading || !stake.length || !target) return;
+    upgrading = true;
+    upBtn.disabled = true;
+    upResult.className = 'up-result';
+    upResult.style.display = 'none';
+
+    var ch = currentChance();
+    var win = Math.random() * 100 < ch;
+    var halfDeg = (ch / 100) * 180;
+    var finalDeg;
+    if (win) finalDeg = -halfDeg + 3 + Math.random() * (2 * halfDeg - 6);
+    else finalDeg = halfDeg + 5 + Math.random() * (360 - 2 * halfDeg - 10);
+
+    var total = 360 * 5 + finalDeg;
+    var t0 = null, dur = 4200;
+    function ease(t) { return 1 - Math.pow(1 - t, 4); }
+    function frame(ts) {
+      if (!t0) t0 = ts;
+      var p = Math.min(1, (ts - t0) / dur);
+      needleEl.style.transform = 'translateY(-100%) rotate(' + (ease(p) * total) + 'deg)';
+      if (p < 1) requestAnimationFrame(frame);
+      else setTimeout(finishUp, 250);
+    }
+    requestAnimationFrame(frame);
+
+    function finishUp() {
+      var stakeVal = stake.reduce(function(s, it){ return s + (it.price || 0); }, 0);
+      // ставка расходуется насовсем: убираем предметы из инвентаря
+      stake.forEach(function(it){ var i = inventory.indexOf(it); if (i !== -1) inventory.splice(i, 1); });
+      if (win) {
+        var w = assignWear();
+        inventory.push({ name: target.name, img: target.img, color: target.color, rid: target.rid, st: false, price: priceOf(target.name, target.rid, false, w.mult), wear: w.name, mult: w.mult, col: target.col || null });
+        upResult.className = 'up-result win';
+        upResult.textContent = '✓ Успех! Вы получили: ' + target.name + ' (' + fmt(target.price) + ')';
+      } else {
+        // утешительный кейс: бесплатный дешёвый скин из случайного кейса
+        var pool = catalog.filter(function(x){ return x.rid === 'rarity_common_weapon'; });
+        var consolation = null;
+        if (pool.length) {
+          var cs = pool[Math.floor(Math.random() * pool.length)];
+          consolation = { name: cs.name, img: cs.img, color: cs.color, rid: cs.rid, st: false, price: priceOf(cs.name, cs.rid, false, 0.6), wear: 'Закалённое в боях', mult: 0.6, col: cs.col || null };
+          inventory.push(consolation);
+        }
+        upResult.className = 'up-result lose';
+        upResult.textContent = '✗ Неудача. Ставка сгорела: ' + fmt(stakeVal) + (consolation ? ' · Утешительный кейс: ' + consolation.name : '');
+      }
+      upResult.style.display = 'block';
+      stake = [];
+      saveInv();
+      renderUpInv();
+      updateUpState();
+      upgrading = false;
+      upBtn.disabled = false;
+    }
+  };
+
+  // ===== КРАФТ (контракт обмена 10 в 1) =====
+
+  function renderCraftInv() {
+    craftInvEl.innerHTML = '';
+    if (!inventory.length) {
+      craftInvEl.innerHTML = '<p class="empty">Инвентарь пуст — откройте кейсы</p>';
+      return;
+    }
+    inventory.forEach(function(it){
+      var wrong = craftSel.length && craftSel[0].rid !== it.rid;
+      var full = craftSel.length >= 10 && craftSel.indexOf(it) === -1;
+      var d = document.createElement('div');
+      d.className = 'up-item' + (craftSel.indexOf(it) !== -1 ? ' sel' : '') + (wrong || full ? ' dim' : '');
+      d.style.setProperty('--rc', it.color);
+      d.innerHTML = '<img src="' + it.img + '" alt="" onerror="this.style.opacity=.2">' +
+        '<div class="rn">' + it.name + '</div><div class="pr">' + fmt(it.price || 0) + '</div>';
+      d.onclick = function(){
+        if (upgrading) return;
+        if (it.rid === 'rarity_ancient_weapon') {
+          craftResult.className = 'up-result lose';
+          craftResult.style.display = 'block';
+          craftResult.textContent = '✗ Особые предметы (ножи, перчатки) нельзя ставить в крафт';
+          return;
+        }
+        var i = craftSel.indexOf(it);
+        if (i !== -1) { craftSel.splice(i, 1); d.classList.remove('sel'); }
+        else if (craftSel.length < 10) {
+          if (craftSel.length && craftSel[0].rid !== it.rid) {
+            craftResult.className = 'up-result lose';
+            craftResult.style.display = 'block';
+            craftResult.textContent = '✗ Нужны предметы одной редкости';
+            return;
+          }
+          craftSel.push(it);
+          d.classList.add('sel');
+          craftResult.style.display = 'none';
+        }
+        updateCraftState();
+      };
+      craftInvEl.appendChild(d);
+    });
+  }
+
+  function updateCraftState() {
+    craftCountEl.textContent = craftSel.length + '/10';
+    craftRarEl.textContent = craftSel.length ? '· редкость: ' + (RARITY_LABEL[craftSel[0].rid] || craftSel[0].rid) : '';
+    craftBtn.disabled = craftSel.length !== 10;
+    // перерисовать подсветку
+    renderCraftInv();
+  }
+
+  craftBtn.onclick = function() {
+    if (craftSel.length !== 10) return;
+    var next = NEXT_RID[craftSel[0].rid];
+    var cols = {};
+    craftSel.forEach(function(it){ cols[it.col || ''] = 1; });
+    var pool;
+    if (next === 'rarity_ancient_weapon') {
+      pool = specialPool.slice();
+    } else {
+      pool = catalog.filter(function(it){ return it.rid === next && it.name !== DRAGON_NAME && cols[it.col || '']; });
+      if (!pool.length) pool = catalog.filter(function(it){ return it.rid === next && it.name !== DRAGON_NAME; });
+    }
+    if (!pool.length) { return; }
+    var src = pool[Math.floor(Math.random() * pool.length)];
+    var st = !src.gloves && Math.random() < 0.10;
+    var w = assignWear();
+    var res = {
+      name: src.name, img: src.img, color: src.color, rid: src.rid,
+      st: st, price: priceOf(src.name, src.rid, st, w.mult),
+      wear: w.name, mult: w.mult, col: src.col || null
+    };
+    // расходуем выбранные предметы
+    craftSel.forEach(function(it){
+      var i = inventory.indexOf(it);
+      if (i !== -1) inventory.splice(i, 1);
+    });
+    inventory.push(res);
+    craftSel = [];
+    craftResult.className = 'up-result win';
+    craftResult.style.display = 'block';
+    craftResult.textContent = '✓ Крафт удался! Получено: ' + (st ? 'StatTrak™ ' : '') + res.name + ' (' + res.wear + ') — ' + fmt(res.price);
+    saveInv();
+    renderUpInv();
+    updateCraftState();
+  };
+
+  // ===== МИНИ-ИГРА =====
+
+  function svgURI(svg) { return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg); }
+
+  var T_SVGS = [
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120">' +
+      '<ellipse cx="50" cy="115" rx="28" ry="5" fill="rgba(0,0,0,.35)"/>' +
+      '<rect x="30" y="40" width="40" height="60" rx="8" fill="#5a6b45"/>' +
+      '<rect x="44" y="46" width="12" height="40" fill="#3e4a30"/>' +
+      '<rect x="21" y="46" width="10" height="44" rx="5" fill="#54643f"/>' +
+      '<rect x="69" y="46" width="10" height="44" rx="5" fill="#54643f"/>' +
+      '<rect x="33" y="98" width="13" height="18" rx="4" fill="#3e4a30"/>' +
+      '<rect x="54" y="98" width="13" height="18" rx="4" fill="#3e4a30"/>' +
+      '<circle cx="50" cy="26" r="14" fill="#2b2b2b"/>' +
+      '<rect x="40" y="29" width="20" height="7" rx="3" fill="#e8e0d0"/>' +
+      '<circle cx="46" cy="32.5" r="1.7" fill="#1a1a1a"/>' +
+      '<circle cx="54" cy="32.5" r="1.7" fill="#1a1a1a"/>' +
+      '<rect x="66" y="62" width="34" height="8" rx="2" fill="#23281f" transform="rotate(-14 66 62)"/>' +
+    '</svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120">' +
+      '<ellipse cx="50" cy="115" rx="28" ry="5" fill="rgba(0,0,0,.35)"/>' +
+      '<rect x="30" y="40" width="40" height="60" rx="8" fill="#6b5a3c"/>' +
+      '<rect x="44" y="46" width="12" height="40" fill="#4c3f2a"/>' +
+      '<rect x="21" y="46" width="10" height="44" rx="5" fill="#635237"/>' +
+      '<rect x="69" y="46" width="10" height="44" rx="5" fill="#635237"/>' +
+      '<rect x="33" y="98" width="13" height="18" rx="4" fill="#4c3f2a"/>' +
+      '<rect x="54" y="98" width="13" height="18" rx="4" fill="#4c3f2a"/>' +
+      '<circle cx="50" cy="26" r="14" fill="#242424"/>' +
+      '<rect x="40" y="29" width="20" height="7" rx="3" fill="#d9cfc0"/>' +
+      '<circle cx="46" cy="32.5" r="1.7" fill="#111"/>' +
+      '<circle cx="54" cy="32.5" r="1.7" fill="#111"/>' +
+      '<rect x="8" y="60" width="34" height="8" rx="2" fill="#2c2c24" transform="rotate(14 8 60)"/>' +
+    '</svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120">' +
+      '<ellipse cx="50" cy="115" rx="28" ry="5" fill="rgba(0,0,0,.35)"/>' +
+      '<rect x="30" y="40" width="40" height="60" rx="8" fill="#7a4a3a"/>' +
+      '<rect x="44" y="46" width="12" height="40" fill="#5c362a"/>' +
+      '<rect x="21" y="46" width="10" height="44" rx="5" fill="#6f4436"/>' +
+      '<rect x="69" y="46" width="10" height="44" rx="5" fill="#6f4436"/>' +
+      '<rect x="33" y="98" width="13" height="18" rx="4" fill="#5c362a"/>' +
+      '<rect x="54" y="98" width="13" height="18" rx="4" fill="#5c362a"/>' +
+      '<circle cx="50" cy="26" r="14" fill="#2f2f2f"/>' +
+      '<rect x="38" y="18" width="24" height="6" rx="3" fill="#a33a2e"/>' +
+      '<rect x="40" y="29" width="20" height="7" rx="3" fill="#e3d8c8"/>' +
+      '<circle cx="46" cy="32.5" r="1.7" fill="#111"/>' +
+      '<circle cx="54" cy="32.5" r="1.7" fill="#111"/>' +
+      '<rect x="64" y="58" width="36" height="9" rx="2" fill="#1f241c" transform="rotate(-12 64 58)"/>' +
+    '</svg>'
+  ].map(svgURI);
+
+  var playing = false, kills = 0, timeLeft = 0;
+  var spawnTimer = null, tickTimer = null;
+  var GAME_TIME = 30;
+
+  function saveMoney(){ persistUser(); updateUserMoney(); }
+
+  function updateGameHud() {
+    gameMoneyEl.textContent = fmt(money);
+    gameKillsEl.textContent = kills;
+    gameTimerEl.textContent = timeLeft;
+  }
+
+  function fillEquipSel() {
+    var cur = equipped ? equipped.name : equipSel.value;
+    equipSel.innerHTML = '<option value="">— без скина (по умолчанию) —</option>';
+    inventory.forEach(function(it, idx){
+      var o = document.createElement('option');
+      o.value = idx;
+      o.textContent = it.name + ' — ' + fmt(it.price || 0);
+      equipSel.appendChild(o);
+    });
+    if (equipped) {
+      var idx = inventory.indexOf(equipped);
+      if (idx === -1) equipped = null; else equipSel.value = idx;
+    } else if (cur !== '') {
+      var i2 = +cur;
+      if (!isNaN(i2) && inventory[i2]) equipped = inventory[i2];
+    }
+    renderEquipPrev();
+  }
+
+  function renderEquipPrev() {
+    if (equipped) {
+      equipPrev.innerHTML = '<img src="' + equipped.img + '" alt="" onerror="this.style.opacity=.2">' +
+        '<div class="rn">' + equipped.name + '</div>';
+      gameWeapon.src = equipped.img;
+      gameWeapon.style.display = '';
+    } else {
+      equipPrev.innerHTML = '<p class="up-note">Примените скин из инвентаря</p>';
+      gameWeapon.style.display = 'none';
+    }
+  }
+
+  equipSel.onchange = function(){
+    equipped = equipSel.value === '' ? null : inventory[+equipSel.value];
+    renderEquipPrev();
+  };
+
+  function spawnTerrorist() {
+    if (!playing) return;
+    if (arenaEl.querySelectorAll('.terrorist').length > 6) return;
+    var d = document.createElement('div');
+    d.className = 'terrorist';
+    var size = 74 + Math.random() * 54;
+    d.style.height = size + 'px';
+    d.style.width = (size * 0.8) + 'px';
+    d.style.left = (Math.random() * 80 + 2) + '%';
+    d.style.top = (Math.random() * 60 + 6) + '%';
+    d.style.backgroundImage = 'url("' + T_SVGS[Math.floor(Math.random() * T_SVGS.length)] + '")';
+    d.addEventListener('pointerdown', function(e){
+      e.stopPropagation();
+      if (playing && !d.dataset.dead) {
+        d.dataset.dead = '1';
+        d.classList.add('killed');
+        kills++;
+        money++;
+        saveMoney();
+        updateGameHud();
+        var f = document.createElement('div');
+        f.className = 'money-float';
+        f.textContent = '+1 ₽';
+        var rct = arenaEl.getBoundingClientRect();
+        f.style.left = (e.clientX - rct.left) + 'px';
+        f.style.top = (e.clientY - rct.top) + 'px';
+        arenaEl.appendChild(f);
+        setTimeout(function(){ f.remove(); }, 700);
+        setTimeout(function(){ d.remove(); }, 250);
+      }
+    });
+    arenaEl.appendChild(d);
+    setTimeout(function(){
+      if (!d.dataset.dead) {
+        d.classList.add('escape');
+        setTimeout(function(){ d.remove(); }, 300);
+      }
+    }, 1400);
+  }
+
+  startGameBtn.onclick = function() {
+    if (playing) return;
+    playing = true;
+    kills = 0;
+    timeLeft = GAME_TIME;
+    gameMsgEl.className = 'game-msg';
+    gameMsgEl.textContent = 'Огонь по готовности!';
+    updateGameHud();
+    spawnTimer = setInterval(spawnTerrorist, 780);
+    spawnTerrorist();
+    tickTimer = setInterval(function(){
+      timeLeft--;
+      updateGameHud();
+      if (timeLeft <= 0) endGame();
+    }, 1000);
+  };
+
+  function endGame() {
+    playing = false;
+    clearInterval(spawnTimer);
+    clearInterval(tickTimer);
+    arenaEl.querySelectorAll('.terrorist').forEach(function(x){ x.remove(); });
+    saveMoney();
+    gameMsgEl.className = 'game-msg win';
+    gameMsgEl.textContent = 'Раунд окончен! Сбито террористов: ' + kills + ' · заработано: ' + fmt(kills) + ' · баланс: ' + fmt(money);
+    updateGameHud();
+  }
+
+  // ===== СТАРТ =====
+  renderInv();
+  renderUpInv();
+  renderCraftInv();
+  updateGameHud();
+  loadCases();
+})();
+</script>
+</body>
+</html>
